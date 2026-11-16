@@ -94,3 +94,38 @@ model ReservationRecord {
   @@map("reservations")
   @@schema("inventory")
 }
+
+// ============================================================================
+// SHARED PLATFORM INFRASTRUCTURE (PUBLIC SCHEMA)
+// Modüller arası event yayını (Outbox) ve idempotent tüketim kayıtları
+// ============================================================================
+
+model OutboxEventRecord {
+  id            String    @id @default(uuid()) @map("id")
+  tenantId      String?   @map("tenant_id")
+  aggregateType String    @map("aggregate_type") @db.VarChar(100)
+  aggregateId   String    @map("aggregate_id")
+  eventName     String    @map("event_name") @db.VarChar(150)
+  eventVersion  Int       @default(1) @map("event_version")
+  payload       Json      @map("payload")
+  occurredAt    DateTime  @map("occurred_at") @db.Timestamptz(6)
+  publishedAt   DateTime? @map("published_at") @db.Timestamptz(6)
+  retryCount    Int       @default(0) @map("retry_count")
+  lastError     String?   @map("last_error")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([publishedAt, createdAt], map: "idx_outbox_events_unpublished")
+  @@index([tenantId, aggregateId], map: "idx_outbox_events_aggregate")
+  @@map("outbox_events")
+  @@schema("public")
+}
+
+model ProcessedEventRecord {
+  eventId     String   @map("event_id")
+  consumer    String   @map("consumer") @db.VarChar(150)
+  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz(6)
+
+  @@id([eventId, consumer], map: "pk_processed_events")
+  @@map("processed_events")
+  @@schema("public")
+}
