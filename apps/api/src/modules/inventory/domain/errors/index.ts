@@ -16,4 +16,8 @@ export * from './reservation-expired.error.js';
 export * from './warehouse-code-already-exists.error.js';
 export * from './insufficient-permission.error.js';
 export * from './optimistic-lock.error.js';
+export * from './warehouse-not-found.error.js';
+export * from './product-not-found.error.js';
+export * from './future-movement-date.error.js';
+
 

@@ -10,6 +10,7 @@ export const InventoryPermissions = {
   STOCK_TRANSFER: 'inventory.stock.transfer',
   STOCK_ADJUST: 'inventory.stock.adjust',
   STOCK_RESERVE: 'inventory.stock.reserve',
+  STOCK_BACKDATE: 'inventory.stock.backdate',
 } as const;
 
 export type InventoryPermission =
