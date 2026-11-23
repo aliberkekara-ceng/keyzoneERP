@@ -172,7 +172,7 @@ describe('ReceiveStockHandler (Unit)', () => {
 
   it('should reject receipt when warehouse is inactive', async () => {
     const warehouse = await warehouseRepo.findById(tenantId, activeWarehouseId);
-    warehouse!.deactivate(fixedNow);
+    warehouse!.deactivate();
     await warehouseRepo.save(warehouse!);
 
     const result = await handler.execute({
