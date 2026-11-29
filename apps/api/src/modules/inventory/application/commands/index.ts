@@ -10,7 +10,11 @@ export * from './issue-stock.handler.js';
 export * from './transfer-stock.command.js';
 export * from './transfer-stock.result.js';
 export * from './transfer-stock.handler.js';
+export * from './adjust-stock.command.js';
+export * from './adjust-stock.result.js';
+export * from './adjust-stock.handler.js';
 export * from './idempotent-movement-id.util.js';
+
 
 
 
