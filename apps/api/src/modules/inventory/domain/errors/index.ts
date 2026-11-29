@@ -19,5 +19,7 @@ export * from './optimistic-lock.error.js';
 export * from './warehouse-not-found.error.js';
 export * from './product-not-found.error.js';
 export * from './future-movement-date.error.js';
+export * from './same-warehouse-transfer.error.js';
+
 
 
