@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { Result } from '../../../../shared/kernel/result.js';
 import { StockBalance } from '../../domain/entities/stock-balance.entity.js';
 import { StockMovement } from '../../domain/entities/stock-movement.entity.js';
@@ -26,6 +25,7 @@ import {
 } from '../ports/current-tenant.port.js';
 import { ReceiveStockCommand } from './receive-stock.command.js';
 import { ReceiveStockResult } from './receive-stock.result.js';
+import { deriveIdempotentMovementId } from './idempotent-movement-id.util.js';
 
 /**
  * ReceiveStockHandler
@@ -100,7 +100,11 @@ export class ReceiveStockHandler {
     }
 
     const deterministicMovementId = command.idempotencyKey?.trim()
-      ? this.deriveIdempotentMovementId(tenantId, command.idempotencyKey.trim())
+      ? deriveIdempotentMovementId(
+          tenantId,
+          'RECEIVE_STOCK',
+          command.idempotencyKey.trim(),
+        )
       : undefined;
 
     // 4. Depo ve Ürün doğrulamaları
@@ -234,28 +238,5 @@ export class ReceiveStockHandler {
         idempotentReplay: false,
       });
     });
-  }
-
-  /**
-   * (tenantId, idempotencyKey) çiftinden deterministik bir UUID üretir.
-   * Bu sayede şemaya ekstra kolon eklemeden `stock_movements` tablosunun
-   * birincil anahtarı (PK) üzerinden hem uygulama hem veritabanı seviyesinde
-   * mükerrer hareket oluşumu engellenir.
-   */
-  private deriveIdempotentMovementId(
-    tenantId: string,
-    idempotencyKey: string,
-  ): string {
-    const hash = createHash('sha256')
-      .update(`${tenantId}:RECEIVE_STOCK:${idempotencyKey}`)
-      .digest('hex');
-
-    return [
-      hash.slice(0, 8),
-      hash.slice(8, 12),
-      `5${hash.slice(13, 16)}`,
-      `8${hash.slice(17, 20)}`,
-      hash.slice(20, 32),
-    ].join('-');
   }
 }

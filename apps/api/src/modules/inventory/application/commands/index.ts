@@ -7,6 +7,8 @@ export * from './receive-stock.handler.js';
 export * from './issue-stock.command.js';
 export * from './issue-stock.result.js';
 export * from './issue-stock.handler.js';
+export * from './idempotent-movement-id.util.js';
+
 
 
 

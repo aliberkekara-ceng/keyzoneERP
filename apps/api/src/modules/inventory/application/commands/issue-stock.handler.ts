@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { Result } from '../../../../shared/kernel/result.js';
 import { StockBalance } from '../../domain/entities/stock-balance.entity.js';
 import { StockMovement } from '../../domain/entities/stock-movement.entity.js';
@@ -27,6 +26,7 @@ import {
 } from '../ports/current-tenant.port.js';
 import { IssueStockCommand } from './issue-stock.command.js';
 import { IssueStockResult } from './issue-stock.result.js';
+import { deriveIdempotentMovementId } from './idempotent-movement-id.util.js';
 
 export interface IssueStockRetryOptions {
   readonly maxRetries?: number;
@@ -114,7 +114,11 @@ export class IssueStockHandler {
     }
 
     const deterministicMovementId = command.idempotencyKey?.trim()
-      ? this.deriveIdempotentMovementId(tenantId, command.idempotencyKey.trim())
+      ? deriveIdempotentMovementId(
+          tenantId,
+          'ISSUE_STOCK',
+          command.idempotencyKey.trim(),
+        )
       : undefined;
 
     // 4. Depo ve Ürün doğrulamaları
@@ -276,22 +280,5 @@ export class IssueStockHandler {
     const maxWait = this.baseDelayMs * Math.min(attempt + 1, 10);
     const waitMs = Math.floor(Math.random() * maxWait) + 1;
     await new Promise((resolve) => setTimeout(resolve, waitMs));
-  }
-
-  private deriveIdempotentMovementId(
-    tenantId: string,
-    idempotencyKey: string,
-  ): string {
-    const hash = createHash('sha256')
-      .update(`${tenantId}:ISSUE_STOCK:${idempotencyKey}`)
-      .digest('hex');
-
-    return [
-      hash.slice(0, 8),
-      hash.slice(8, 12),
-      `5${hash.slice(13, 16)}`,
-      `8${hash.slice(17, 20)}`,
-      hash.slice(20, 32),
-    ].join('-');
   }
 }
