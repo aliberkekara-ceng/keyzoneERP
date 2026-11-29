@@ -52,6 +52,9 @@ export class PrismaUnitOfWork implements UnitOfWorkPort {
           return result;
         }),
       );
+    }, {
+      maxWait: 10_000,
+      timeout: 15_000,
     });
   }
 
