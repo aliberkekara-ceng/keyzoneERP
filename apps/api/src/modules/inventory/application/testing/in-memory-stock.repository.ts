@@ -1,7 +1,10 @@
 import { Decimal } from 'decimal.js';
 import { StockBalance } from '../../domain/entities/stock-balance.entity.js';
 import { StockMovement } from '../../domain/entities/stock-movement.entity.js';
-import { OptimisticLockError } from '../../domain/errors/index.js';
+import {
+  MovementAlreadyReversedError,
+  OptimisticLockError,
+} from '../../domain/errors/index.js';
 import { StockRepositoryPort } from '../ports/stock.repository.port.js';
 
 /**
@@ -109,10 +112,47 @@ export class InMemoryStockRepository implements StockRepositoryPort {
     tenantId: string,
     movementId: string,
   ): Promise<StockMovement | null> {
-    return this.movements.get(this.movementKey(tenantId, movementId)) ?? null;
+    const stored = this.movements.get(this.movementKey(tenantId, movementId));
+    if (!stored) {
+      return null;
+    }
+
+    let isReversed = stored.isReversed;
+    for (const m of this.movements.values()) {
+      if (m.tenantId === tenantId && m.reversesMovementId === stored.id) {
+        isReversed = true;
+        break;
+      }
+    }
+
+    return StockMovement.reconstitute({
+      id: stored.id,
+      tenantId: stored.tenantId,
+      type: stored.type,
+      warehouseId: stored.warehouseId,
+      productId: stored.productId,
+      quantity: stored.quantity,
+      occurredAt: stored.occurredAt,
+      reference: stored.reference,
+      reversesMovementId: stored.reversesMovementId,
+      isReversed,
+      createdBy: stored.createdBy,
+      note: stored.note,
+    });
   }
 
   public async appendMovement(movement: StockMovement): Promise<void> {
+    if (movement.reversesMovementId) {
+      for (const existing of this.movements.values()) {
+        if (
+          existing.tenantId === movement.tenantId &&
+          existing.reversesMovementId === movement.reversesMovementId
+        ) {
+          throw new MovementAlreadyReversedError(movement.reversesMovementId);
+        }
+      }
+    }
+
     const key = this.movementKey(movement.tenantId, movement.id);
     this.movements.set(key, movement);
   }

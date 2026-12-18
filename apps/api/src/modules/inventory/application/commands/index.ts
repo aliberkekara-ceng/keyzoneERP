@@ -13,7 +13,11 @@ export * from './transfer-stock.handler.js';
 export * from './adjust-stock.command.js';
 export * from './adjust-stock.result.js';
 export * from './adjust-stock.handler.js';
+export * from './reverse-movement.command.js';
+export * from './reverse-movement.result.js';
+export * from './reverse-movement.handler.js';
 export * from './idempotent-movement-id.util.js';
+
 
 
 

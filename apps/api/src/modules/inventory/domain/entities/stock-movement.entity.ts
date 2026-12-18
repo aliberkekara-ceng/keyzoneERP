@@ -219,6 +219,7 @@ export class StockMovement {
     reversalId: string | undefined,
     createdBy: string,
     note?: string,
+    occurredAt?: Date,
   ): Result<StockMovement, MovementAlreadyReversedError | DomainError> {
     if (this._isReversed) {
       return Result.fail(new MovementAlreadyReversedError(this._id));
@@ -241,7 +242,7 @@ export class StockMovement {
       warehouseId: this._warehouseId,
       productId: this._productId,
       quantity: this._quantity,
-      occurredAt: new Date(),
+      occurredAt: occurredAt ?? new Date(),
       reference: this._reference,
       reversesMovementId: this._id,
       createdBy,
