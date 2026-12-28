@@ -4,10 +4,16 @@ import type {
   InventoryReadModelPort,
   ListStockBalancesParams,
   ListStockMovementsParams,
+  ListWarehousesParams,
   StockBalanceReadDto,
   StockMovementReadDto,
+  WarehouseReadDto,
 } from '../ports/inventory-read-model.port.js';
 import { encodeCursor } from '../queries/pagination-cursor.util.js';
+
+interface TenantScopedWarehouse extends WarehouseReadDto {
+  readonly tenantId: string;
+}
 
 interface TenantScopedBalance extends StockBalanceReadDto {
   readonly tenantId: string;
@@ -24,8 +30,26 @@ interface TenantScopedMovement extends StockMovementReadDto {
  * Gerçek SQL ve indeks doğrulamaları Testcontainers entegrasyon testlerinde yapılır.
  */
 export class InMemoryInventoryReadModel implements InventoryReadModelPort {
+  private readonly warehouses: TenantScopedWarehouse[] = [];
   private readonly balances: TenantScopedBalance[] = [];
   private readonly movements: TenantScopedMovement[] = [];
+
+  public seedWarehouse(record: TenantScopedWarehouse): void {
+    this.warehouses.push(record);
+  }
+
+  public async listWarehouses(
+    params: ListWarehousesParams,
+  ): Promise<readonly WarehouseReadDto[]> {
+    return this.warehouses
+      .filter(
+        (w) =>
+          w.tenantId === params.tenantId &&
+          (!params.onlyActive || w.isActive),
+      )
+      .sort((a, b) => a.code.localeCompare(b.code))
+      .map(({ tenantId: _tenantId, ...dto }) => dto);
+  }
 
   public seedBalance(record: TenantScopedBalance): void {
     this.balances.push(record);

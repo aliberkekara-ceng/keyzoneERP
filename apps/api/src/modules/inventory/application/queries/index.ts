@@ -7,3 +7,5 @@ export * from './list-stock-movements.query.js';
 export * from './list-stock-movements.handler.js';
 export * from './get-movement-history-for-product.query.js';
 export * from './get-movement-history-for-product.handler.js';
+export * from './list-warehouses.handler.js';
+

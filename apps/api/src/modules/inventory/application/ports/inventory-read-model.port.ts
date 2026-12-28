@@ -18,6 +18,19 @@ export const ALLOWED_MOVEMENT_TYPES = [
 
 export type StockMovementTypeDto = (typeof ALLOWED_MOVEMENT_TYPES)[number];
 
+export interface WarehouseReadDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly isActive: boolean;
+  readonly allowNegativeStock: boolean;
+}
+
+export interface ListWarehousesParams {
+  readonly tenantId: string;
+  readonly onlyActive?: boolean;
+}
+
 export interface StockBalanceReadDto {
   readonly warehouseId: string;
   readonly warehouseCode: string | null;
@@ -90,6 +103,10 @@ export interface ListStockMovementsParams {
 }
 
 export interface InventoryReadModelPort {
+  listWarehouses(
+    params: ListWarehousesParams,
+  ): Promise<readonly WarehouseReadDto[]>;
+
   findStockBalance(
     params: FindStockBalanceParams,
   ): Promise<StockBalanceReadDto | null>;

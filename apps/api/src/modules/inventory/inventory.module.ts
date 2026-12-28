@@ -23,6 +23,7 @@ import { GetMovementHistoryForProductHandler } from './application/queries/get-m
 import { GetStockBalanceHandler } from './application/queries/get-stock-balance.handler.js';
 import { ListStockBalancesHandler } from './application/queries/list-stock-balances.handler.js';
 import { ListStockMovementsHandler } from './application/queries/list-stock-movements.handler.js';
+import { ListWarehousesHandler } from './application/queries/list-warehouses.handler.js';
 import { ProductLookupStubAdapter } from './infrastructure/adapters/product-lookup.stub.adapter.js';
 import { SystemClockAdapter } from './infrastructure/adapters/system-clock.adapter.js';
 import { PrismaReservationRepository } from './infrastructure/persistence/prisma-reservation.repository.js';
@@ -252,6 +253,14 @@ export const INVENTORY_TOKENS = {
           clock,
           currentTenant,
         ),
+    },
+    {
+      provide: ListWarehousesHandler,
+      inject: [INVENTORY_TOKENS.READ_MODEL, INVENTORY_TOKENS.CURRENT_TENANT],
+      useFactory: (
+        readModel: InventoryReadModelPort,
+        currentTenant: CurrentTenantPort,
+      ) => new ListWarehousesHandler(readModel, currentTenant),
     },
     {
       provide: GetStockBalanceHandler,

@@ -66,6 +66,9 @@ describe('InventoryFacade & Module Public API Surface (Step 15.2)', () => {
     ]);
 
     const simpleReadModel: InventoryReadModelPort = {
+      async listWarehouses() {
+        return [];
+      },
       async findStockBalance(params: FindStockBalanceParams) {
         const b = await stockRepo.findBalance(
           params.tenantId,

@@ -143,6 +143,13 @@ export const ConsumeReservationRequestSchema = z.object({
 // QUERY PARAMETER SCHEMAS (Whitelist filtreleme + Cursor Pagination)
 // ============================================================================
 
+export const ListWarehousesQuerySchema = z.object({
+  onlyActive: z
+    .union([z.boolean(), z.enum(['true', 'false'])])
+    .transform((v) => v === true || v === 'true')
+    .optional(),
+});
+
 export const ListStockBalancesQuerySchema = z.object({
   warehouseId: z.string().trim().min(1).optional(),
   productId: z.string().trim().min(1).optional(),
@@ -182,6 +189,10 @@ export const WarehouseResponseSchema = z.object({
   name: z.string(),
   isActive: z.boolean(),
   allowNegativeStock: z.boolean(),
+});
+
+export const ListWarehousesResponseSchema = z.object({
+  items: z.array(WarehouseResponseSchema),
 });
 
 export const StockMovementCommandResponseSchema = z.object({
@@ -348,6 +359,7 @@ export type ConsumeReservationRequestDto = z.infer<
   typeof ConsumeReservationRequestSchema
 >;
 
+export type ListWarehousesQueryDto = z.infer<typeof ListWarehousesQuerySchema>;
 export type ListStockBalancesQueryDto = z.infer<
   typeof ListStockBalancesQuerySchema
 >;
@@ -359,6 +371,9 @@ export type GetProductMovementHistoryQueryDto = z.infer<
 >;
 
 export type WarehouseResponseDto = z.infer<typeof WarehouseResponseSchema>;
+export type ListWarehousesResponseDto = z.infer<
+  typeof ListWarehousesResponseSchema
+>;
 export type StockMovementCommandResponseDto = z.infer<
   typeof StockMovementCommandResponseSchema
 >;

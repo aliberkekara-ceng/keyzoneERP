@@ -18,9 +18,11 @@ import type {
   InventoryReadModelPort,
   ListStockBalancesParams,
   ListStockMovementsParams,
+  ListWarehousesParams,
   StockBalanceReadDto,
   StockMovementReadDto,
   StockMovementTypeDto,
+  WarehouseReadDto,
 } from '../../application/ports/inventory-read-model.port.js';
 import { encodeCursor } from '../../application/queries/pagination-cursor.util.js';
 import { InMemoryWarehouseRepository } from '../../application/testing/in-memory-warehouse.repository.js';
@@ -37,6 +39,26 @@ class LiveInMemoryReadModel implements InventoryReadModelPort {
     private readonly warehouseRepo: InMemoryWarehouseRepository,
     private readonly stockRepo: InMemoryStockRepository,
   ) {}
+
+  public async listWarehouses(
+    params: ListWarehousesParams,
+  ): Promise<readonly WarehouseReadDto[]> {
+    return this.warehouseRepo
+      .getAll()
+      .filter(
+        (w) =>
+          w.tenantId === params.tenantId &&
+          (!params.onlyActive || w.isActive),
+      )
+      .sort((a, b) => a.code.value.localeCompare(b.code.value))
+      .map((w) => ({
+        id: w.id,
+        code: w.code.value,
+        name: w.name,
+        isActive: w.isActive,
+        allowNegativeStock: w.allowNegativeStock,
+      }));
+  }
 
   public async findStockBalance(
     params: FindStockBalanceParams,

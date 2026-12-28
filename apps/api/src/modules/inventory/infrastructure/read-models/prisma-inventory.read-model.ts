@@ -5,12 +5,22 @@ import type {
   InventoryReadModelPort,
   ListStockBalancesParams,
   ListStockMovementsParams,
+  ListWarehousesParams,
   StockBalanceReadDto,
   StockMovementReadDto,
   StockMovementTypeDto,
+  WarehouseReadDto,
 } from '../../application/ports/inventory-read-model.port.js';
 import { encodeCursor } from '../../application/queries/pagination-cursor.util.js';
 import { PrismaTransactionContext } from '../persistence/prisma-transaction-context.js';
+
+interface WarehouseRow {
+  id: string;
+  code: string;
+  name: string;
+  is_active: boolean;
+  allow_negative_stock: boolean;
+}
 
 interface StockBalanceRow {
   warehouse_id: string;
@@ -51,6 +61,42 @@ interface StockMovementRow {
  */
 export class PrismaInventoryReadModel implements InventoryReadModelPort {
   constructor(private readonly prisma: PrismaClient) {}
+
+  public async listWarehouses(
+    params: ListWarehousesParams,
+  ): Promise<readonly WarehouseReadDto[]> {
+    const conditions: Prisma.Sql[] = [
+      Prisma.sql`w.tenant_id = ${params.tenantId}`,
+    ];
+    if (params.onlyActive) {
+      conditions.push(Prisma.sql`w.is_active = true`);
+    }
+
+    const sql = Prisma.sql`
+      SELECT
+        w.id,
+        w.code,
+        w.name,
+        w.is_active,
+        w.allow_negative_stock
+      FROM inventory.warehouses w
+      WHERE ${Prisma.join(conditions, ' AND ')}
+      ORDER BY w.code ASC
+    `;
+
+    const rows = await this.queryWithTenantContext<WarehouseRow>(
+      params.tenantId,
+      sql,
+    );
+
+    return rows.map((row) => ({
+      id: row.id,
+      code: row.code,
+      name: row.name,
+      isActive: row.is_active,
+      allowNegativeStock: row.allow_negative_stock,
+    }));
+  }
 
   public async findStockBalance(
     params: FindStockBalanceParams,

@@ -1,14 +1,26 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBody,
   ApiOperation,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import {
   CreateWarehouseRequestSchema,
+  ListWarehousesQuerySchema,
   type CreateWarehouseRequestDto,
+  type ListWarehousesQueryDto,
+  type ListWarehousesResponseDto,
   type WarehouseResponseDto,
 } from '@keyzone/contracts';
 import {
@@ -18,6 +30,7 @@ import {
 } from '../../../../shared/http/index.js';
 import { CreateWarehouseHandler } from '../../application/commands/create-warehouse.handler.js';
 import { InventoryPermissions } from '../../application/ports/current-tenant.port.js';
+import { ListWarehousesHandler } from '../../application/queries/list-warehouses.handler.js';
 import { mapInventoryDomainErrorToProblem } from './inventory-error.mapper.js';
 
 @ApiTags('Warehouses')
@@ -26,7 +39,36 @@ import { mapInventoryDomainErrorToProblem } from './inventory-error.mapper.js';
 export class WarehousesController {
   constructor(
     private readonly createWarehouseHandler: CreateWarehouseHandler,
+    private readonly listWarehousesHandler: ListWarehousesHandler,
   ) {}
+
+  @Get()
+  @RequirePermission(InventoryPermissions.WAREHOUSE_READ)
+  @ApiOperation({ summary: 'List warehouses for the current tenant' })
+  @ApiQuery({ name: 'onlyActive', required: false, type: Boolean })
+  @ApiResponse({ status: 200, description: 'Tenant warehouses list' })
+  public async listWarehouses(
+    @Query(new ZodValidationPipe(ListWarehousesQuerySchema))
+    query: ListWarehousesQueryDto,
+  ): Promise<ListWarehousesResponseDto> {
+    const result = await this.listWarehousesHandler.execute({
+      onlyActive: query.onlyActive,
+    });
+
+    if (result.isFailure) {
+      throw mapInventoryDomainErrorToProblem(result.error);
+    }
+
+    return {
+      items: result.value.map((w) => ({
+        id: w.id,
+        code: w.code,
+        name: w.name,
+        isActive: w.isActive,
+        allowNegativeStock: w.allowNegativeStock,
+      })),
+    };
+  }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
