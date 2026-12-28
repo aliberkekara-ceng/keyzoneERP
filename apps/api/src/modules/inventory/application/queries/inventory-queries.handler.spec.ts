@@ -10,10 +10,12 @@ import { GetStockBalanceHandler } from './get-stock-balance.handler.js';
 import { ListStockBalancesHandler } from './list-stock-balances.handler.js';
 import { ListStockMovementsHandler } from './list-stock-movements.handler.js';
 import { GetMovementHistoryForProductHandler } from './get-movement-history-for-product.handler.js';
+import { ListWarehousesHandler } from './list-warehouses.handler.js';
 
 describe('Inventory Query Handlers (Unit - CQRS-lite)', () => {
   let readModel: InMemoryInventoryReadModel;
   let currentTenant: FakeCurrentTenant;
+  let listWarehousesHandler: ListWarehousesHandler;
   let getBalanceHandler: GetStockBalanceHandler;
   let listBalancesHandler: ListStockBalancesHandler;
   let listMovementsHandler: ListStockMovementsHandler;
@@ -29,6 +31,7 @@ describe('Inventory Query Handlers (Unit - CQRS-lite)', () => {
       InventoryPermissions.STOCK_READ,
     ]);
 
+    listWarehousesHandler = new ListWarehousesHandler(readModel, currentTenant);
     getBalanceHandler = new GetStockBalanceHandler(readModel, currentTenant);
     listBalancesHandler = new ListStockBalancesHandler(
       readModel,
@@ -215,5 +218,48 @@ describe('Inventory Query Handlers (Unit - CQRS-lite)', () => {
     expect(badDates.isFailure && badDates.error).toBeInstanceOf(
       InvalidArgumentError,
     );
+  });
+
+  it('should enforce warehouse.read permission, filter onlyActive, and isolate tenants in ListWarehousesHandler', async () => {
+    readModel.seedWarehouse({
+      tenantId: tenantA,
+      id: 'wh-a1',
+      code: 'WH-IST',
+      name: 'İstanbul Depo',
+      isActive: true,
+      allowNegativeStock: false,
+    });
+    readModel.seedWarehouse({
+      tenantId: tenantA,
+      id: 'wh-a2',
+      code: 'WH-OLD',
+      name: 'Eski Depo',
+      isActive: false,
+      allowNegativeStock: false,
+    });
+    readModel.seedWarehouse({
+      tenantId: tenantB,
+      id: 'wh-b1',
+      code: 'WH-BETA',
+      name: 'Beta Depo',
+      isActive: true,
+      allowNegativeStock: true,
+    });
+
+    const denied = await listWarehousesHandler.execute({});
+    expect(denied.isFailure && denied.error).toBeInstanceOf(
+      InsufficientPermissionError,
+    );
+
+    currentTenant.setPermissions([InventoryPermissions.WAREHOUSE_READ]);
+    const activeOnly = await listWarehousesHandler.execute({ onlyActive: true });
+    expect(activeOnly.isSuccess).toBe(true);
+    expect(activeOnly.value.map((w) => w.code)).toEqual(['WH-IST']);
+
+    const allTenantA = await listWarehousesHandler.execute({
+      onlyActive: false,
+    });
+    expect(allTenantA.isSuccess).toBe(true);
+    expect(allTenantA.value.map((w) => w.code)).toEqual(['WH-IST', 'WH-OLD']);
   });
 });

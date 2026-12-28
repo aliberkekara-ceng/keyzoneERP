@@ -356,6 +356,22 @@ describe('Inventory Presentation Controllers — Supertest HTTP Verification', (
       .send({ code: 'WH-ANK', name: 'Ankara Depo' })
       .expect(201);
 
+    const whListA = await request(app.getHttpServer())
+      .get('/api/v1/warehouses?onlyActive=true')
+      .set('Authorization', `Bearer ${tokenAFull}`)
+      .expect(200);
+    expect(whListA.body.items).toHaveLength(2);
+    expect(whListA.body.items.map((w: { code: string }) => w.code)).toEqual([
+      'WH-ANK',
+      'WH-IST',
+    ]);
+
+    const whListB = await request(app.getHttpServer())
+      .get('/api/v1/warehouses')
+      .set('Authorization', `Bearer ${tokenBFull}`)
+      .expect(200);
+    expect(whListB.body.items).toHaveLength(0);
+
     const rcv1 = await request(app.getHttpServer())
       .post('/api/v1/stock-movements/receipts')
       .set('Authorization', `Bearer ${tokenAFull}`)

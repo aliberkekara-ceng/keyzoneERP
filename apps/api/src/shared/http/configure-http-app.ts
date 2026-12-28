@@ -15,6 +15,26 @@ import { requestContextMiddleware } from './request-context.storage.js';
  * ve OpenAPI 3 dokümanı) kullanmasını sağlar.
  */
 export function configureHttpApp(app: INestApplication): OpenAPIObject {
+  const rawOrigins =
+    process.env.CORS_ALLOWED_ORIGINS ??
+    'http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001';
+  const allowedOrigins = rawOrigins
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  app.enableCors({
+    origin: allowedOrigins,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'Idempotency-Key',
+      'X-Trace-Id',
+    ],
+    exposedHeaders: ['X-Trace-Id'],
+  });
+
   app.use(requestContextMiddleware);
   app.setGlobalPrefix('api/v1');
   app.useGlobalFilters(new ProblemDetailsExceptionFilter());
