@@ -194,23 +194,21 @@ describe('Inventory HTTP API E2E (Supertest + Testcontainers PostgreSQL)', () =>
     expect(ProblemDetailsSchema.safeParse(badQueryRes.body).success).toBe(true);
     expect(badQueryRes.body.code).toBe('VALIDATION_ERROR');
 
-    // 3. Çoklu Idempotency-Key header gönderilmesi -> 400 INVALID_IDEMPOTENCY_KEY
-    const dupHeaderRes = await request(app.getHttpServer())
+    // 3. Bozuk JSON gövdesi -> 400 BAD_REQUEST problem+json
+    const malformedJsonRes = await request(app.getHttpServer())
       .post('/api/v1/stock-movements/receipts')
       .set('Authorization', `Bearer ${tokenTenantAFull}`)
-      .set('Idempotency-Key', ['key-1', 'key-2'])
-      .send({
-        warehouseId: 'wh-any',
-        productId: 'prod-any',
-        quantity: '10',
-        unit: 'ADET',
-      })
+      .set('Content-Type', 'application/json')
+      .send('{"warehouseId": "wh-any", broken_json}')
       .expect(400);
 
-    expect(ProblemDetailsSchema.safeParse(dupHeaderRes.body).success).toBe(
+    expect(malformedJsonRes.headers['content-type']).toContain(
+      PROBLEM_JSON_CONTENT_TYPE,
+    );
+    expect(ProblemDetailsSchema.safeParse(malformedJsonRes.body).success).toBe(
       true,
     );
-    expect(dupHeaderRes.body.code).toBe('INVALID_IDEMPOTENCY_KEY');
+    expect(malformedJsonRes.body.code).toBe('BAD_REQUEST');
   });
 
   it('should execute full inventory HTTP workflow, honor Idempotency-Key, keep quantities as string, and never leak internal entity fields', async () => {
