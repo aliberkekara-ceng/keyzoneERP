@@ -30,5 +30,26 @@ export class PrismaTransactionContext {
   ): PrismaClient | PrismaTransactionClient {
     return this.storage.getStore() ?? defaultClient;
   }
+
+  /**
+   * Aktif bir UnitOfWork transaction'ı varsa onu kullanır; yoksa kısa bir
+   * transaction açıp `app.current_tenant_id` oturum değişkenini ayarlayarak
+   * PostgreSQL RLS (`NOBYPASSRLS`) altında da güvenli okuma/yazma sağlar.
+   */
+  public static async withTenantClient<R>(
+    defaultClient: PrismaClient,
+    tenantId: string,
+    fn: (client: PrismaTransactionClient) => Promise<R>,
+  ): Promise<R> {
+    const existingTx = this.storage.getStore();
+    if (existingTx) {
+      return fn(existingTx);
+    }
+
+    return defaultClient.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.current_tenant_id', ${tenantId}, true)`;
+      return fn(tx);
+    });
+  }
 }
 

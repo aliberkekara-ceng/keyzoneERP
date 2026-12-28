@@ -8,10 +8,7 @@ import {
 import { StockRepositoryPort } from '../../application/ports/stock.repository.port.js';
 import { StockBalanceMapper } from './stock-balance.mapper.js';
 import { StockMovementMapper } from './stock-movement.mapper.js';
-import {
-  PrismaTransactionContext,
-  type PrismaTransactionClient,
-} from './prisma-transaction-context.js';
+import { PrismaTransactionContext } from './prisma-transaction-context.js';
 
 /**
  * PrismaStockRepository
@@ -23,24 +20,25 @@ import {
 export class PrismaStockRepository implements StockRepositoryPort {
   constructor(private readonly prisma: PrismaClient) {}
 
-  private get client(): PrismaClient | PrismaTransactionClient {
-    return PrismaTransactionContext.getClient(this.prisma);
-  }
-
   public async findBalance(
     tenantId: string,
     warehouseId: string,
     productId: string,
   ): Promise<StockBalance | null> {
-    const record = await this.client.stockBalanceRecord.findUnique({
-      where: {
-        tenantId_warehouseId_productId: {
-          tenantId,
-          warehouseId,
-          productId,
-        },
-      },
-    });
+    const record = await PrismaTransactionContext.withTenantClient(
+      this.prisma,
+      tenantId,
+      (client) =>
+        client.stockBalanceRecord.findUnique({
+          where: {
+            tenantId_warehouseId_productId: {
+              tenantId,
+              warehouseId,
+              productId,
+            },
+          },
+        }),
+    );
 
     if (!record) {
       return null;
@@ -51,111 +49,125 @@ export class PrismaStockRepository implements StockRepositoryPort {
 
   public async saveBalance(balance: StockBalance): Promise<void> {
     const data = StockBalanceMapper.toPersistence(balance);
-    const client = this.client;
 
-    const existing = await client.stockBalanceRecord.findUnique({
-      where: {
-        tenantId_warehouseId_productId: {
-          tenantId: data.tenantId,
-          warehouseId: data.warehouseId,
-          productId: data.productId,
-        },
-      },
-      select: { version: true },
-    });
+    await PrismaTransactionContext.withTenantClient(
+      this.prisma,
+      data.tenantId,
+      async (client) => {
+        const existing = await client.stockBalanceRecord.findUnique({
+          where: {
+            tenantId_warehouseId_productId: {
+              tenantId: data.tenantId,
+              warehouseId: data.warehouseId,
+              productId: data.productId,
+            },
+          },
+          select: { version: true },
+        });
 
-    if (!existing) {
-      try {
-        await client.stockBalanceRecord.create({
+        if (!existing) {
+          try {
+            await client.stockBalanceRecord.create({
+              data: {
+                ...data,
+                version: 1,
+              },
+            });
+            return;
+          } catch (error) {
+            if (
+              error instanceof Prisma.PrismaClientKnownRequestError &&
+              error.code === 'P2002'
+            ) {
+              throw new OptimisticLockError(
+                'StockBalance',
+                `${data.warehouseId}:${data.productId}`,
+                data.version,
+              );
+            }
+            throw error;
+          }
+        }
+
+        const updated = await client.stockBalanceRecord.updateMany({
+          where: {
+            tenantId: data.tenantId,
+            warehouseId: data.warehouseId,
+            productId: data.productId,
+            version: data.version,
+          },
           data: {
-            ...data,
-            version: 1,
+            onHand: data.onHand,
+            reserved: data.reserved,
+            version: data.version + 1,
           },
         });
-        return;
-      } catch (error) {
-        if (
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === 'P2002'
-        ) {
+
+        if (updated.count === 0) {
           throw new OptimisticLockError(
             'StockBalance',
             `${data.warehouseId}:${data.productId}`,
             data.version,
           );
         }
-        throw error;
-      }
-    }
-
-    const updated = await client.stockBalanceRecord.updateMany({
-      where: {
-        tenantId: data.tenantId,
-        warehouseId: data.warehouseId,
-        productId: data.productId,
-        version: data.version,
       },
-      data: {
-        onHand: data.onHand,
-        reserved: data.reserved,
-        version: data.version + 1,
-      },
-    });
-
-    if (updated.count === 0) {
-      throw new OptimisticLockError(
-        'StockBalance',
-        `${data.warehouseId}:${data.productId}`,
-        data.version,
-      );
-    }
+    );
   }
 
   public async findMovementById(
     tenantId: string,
     movementId: string,
   ): Promise<StockMovement | null> {
-    const client = this.client;
+    return PrismaTransactionContext.withTenantClient(
+      this.prisma,
+      tenantId,
+      async (client) => {
+        const record = await client.stockMovementRecord.findFirst({
+          where: {
+            id: movementId,
+            tenantId,
+          },
+        });
 
-    const record = await client.stockMovementRecord.findFirst({
-      where: {
-        id: movementId,
-        tenantId,
+        if (!record) {
+          return null;
+        }
+
+        const reversalRecord = await client.stockMovementRecord.findFirst({
+          where: {
+            tenantId,
+            reversesMovementId: record.id,
+          },
+          select: { id: true },
+        });
+
+        return StockMovementMapper.toDomain(record, reversalRecord !== null);
       },
-    });
-
-    if (!record) {
-      return null;
-    }
-
-    const reversalRecord = await client.stockMovementRecord.findFirst({
-      where: {
-        tenantId,
-        reversesMovementId: record.id,
-      },
-      select: { id: true },
-    });
-
-    return StockMovementMapper.toDomain(record, reversalRecord !== null);
+    );
   }
 
   public async appendMovement(movement: StockMovement): Promise<void> {
     const data = StockMovementMapper.toPersistence(movement);
 
-    try {
-      await this.client.stockMovementRecord.create({
-        data,
-      });
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002' &&
-        movement.reversesMovementId
-      ) {
-        throw new MovementAlreadyReversedError(movement.reversesMovementId);
-      }
-      throw error;
-    }
+    await PrismaTransactionContext.withTenantClient(
+      this.prisma,
+      data.tenantId,
+      async (client) => {
+        try {
+          await client.stockMovementRecord.create({
+            data,
+          });
+        } catch (error) {
+          if (
+            error instanceof Prisma.PrismaClientKnownRequestError &&
+            error.code === 'P2002' &&
+            movement.reversesMovementId
+          ) {
+            throw new MovementAlreadyReversedError(movement.reversesMovementId);
+          }
+          throw error;
+        }
+      },
+    );
   }
 }
-
