@@ -297,7 +297,7 @@ AI, ilgili adıma gelince bu soruyu kullanıcıya sorar, cevabı §11'e yazar.
 | 12 | `AdjustStock` ve `ReverseMovement` | ✅ |
 | 13 | Query'ler: bakiye ve hareket geçmişi (read model, cursor pagination) | ✅ |
 | 14 | Presentation: controller, DTO, contracts, OpenAPI, izinler | ✅ |
-| 15 | Rezervasyon akışı + `InventoryFacade` | 🟨 |
+| 15 | Rezervasyon akışı + `InventoryFacade` | ✅ |
 | 16 | Frontend ekranları (Next.js) | ⬜ |
 | 17 | Sertleştirme: tenant izolasyonu, mimari testler, gözlemlenebilirlik, dokümantasyon | ⬜ |
 

@@ -2,11 +2,15 @@ import { Module } from '@nestjs/common';
 import type { PrismaClient } from '@prisma/client';
 import { PRISMA_CLIENT } from '../../shared/infrastructure/prisma/prisma-database.module.js';
 import { AdjustStockHandler } from './application/commands/adjust-stock.handler.js';
+import { ConsumeReservationHandler } from './application/commands/consume-reservation.handler.js';
 import { CreateWarehouseHandler } from './application/commands/create-warehouse.handler.js';
 import { IssueStockHandler } from './application/commands/issue-stock.handler.js';
 import { ReceiveStockHandler } from './application/commands/receive-stock.handler.js';
+import { ReleaseReservationHandler } from './application/commands/release-reservation.handler.js';
+import { ReserveStockHandler } from './application/commands/reserve-stock.handler.js';
 import { ReverseMovementHandler } from './application/commands/reverse-movement.handler.js';
 import { TransferStockHandler } from './application/commands/transfer-stock.handler.js';
+import { InventoryFacade } from './application/inventory.facade.js';
 import type { ClockPort } from './application/ports/clock.port.js';
 import type { CurrentTenantPort } from './application/ports/current-tenant.port.js';
 import type { InventoryReadModelPort } from './application/ports/inventory-read-model.port.js';
@@ -27,6 +31,7 @@ import { PrismaUnitOfWork } from './infrastructure/persistence/prisma-unit-of-wo
 import { PrismaWarehouseRepository } from './infrastructure/persistence/prisma-warehouse.repository.js';
 import { PrismaInventoryReadModel } from './infrastructure/read-models/prisma-inventory.read-model.js';
 import { HttpCurrentTenantAdapter } from './presentation/http/http-current-tenant.adapter.js';
+import { ReservationsController } from './presentation/http/reservations.controller.js';
 import { StockBalancesController } from './presentation/http/stock-balances.controller.js';
 import { StockMovementsController } from './presentation/http/stock-movements.controller.js';
 import { WarehousesController } from './presentation/http/warehouses.controller.js';
@@ -53,6 +58,7 @@ export const INVENTORY_TOKENS = {
     WarehousesController,
     StockBalancesController,
     StockMovementsController,
+    ReservationsController,
   ],
   providers: [
     HttpCurrentTenantAdapter,
@@ -279,7 +285,103 @@ export const INVENTORY_TOKENS = {
         currentTenant: CurrentTenantPort,
       ) => new GetMovementHistoryForProductHandler(readModel, currentTenant),
     },
+    {
+      provide: ReserveStockHandler,
+      inject: [
+        INVENTORY_TOKENS.WAREHOUSE_REPO,
+        INVENTORY_TOKENS.STOCK_REPO,
+        INVENTORY_TOKENS.RESERVATION_REPO,
+        INVENTORY_TOKENS.PRODUCT_LOOKUP,
+        INVENTORY_TOKENS.UNIT_OF_WORK,
+        INVENTORY_TOKENS.CLOCK,
+        INVENTORY_TOKENS.CURRENT_TENANT,
+      ],
+      useFactory: (
+        warehouseRepo: WarehouseRepositoryPort,
+        stockRepo: StockRepositoryPort,
+        reservationRepo: ReservationRepositoryPort,
+        productLookup: ProductLookupPort,
+        uow: UnitOfWorkPort,
+        clock: ClockPort,
+        currentTenant: CurrentTenantPort,
+      ) =>
+        new ReserveStockHandler(
+          warehouseRepo,
+          stockRepo,
+          reservationRepo,
+          productLookup,
+          uow,
+          clock,
+          currentTenant,
+        ),
+    },
+    {
+      provide: ReleaseReservationHandler,
+      inject: [
+        INVENTORY_TOKENS.STOCK_REPO,
+        INVENTORY_TOKENS.RESERVATION_REPO,
+        INVENTORY_TOKENS.UNIT_OF_WORK,
+        INVENTORY_TOKENS.CLOCK,
+        INVENTORY_TOKENS.CURRENT_TENANT,
+      ],
+      useFactory: (
+        stockRepo: StockRepositoryPort,
+        reservationRepo: ReservationRepositoryPort,
+        uow: UnitOfWorkPort,
+        clock: ClockPort,
+        currentTenant: CurrentTenantPort,
+      ) =>
+        new ReleaseReservationHandler(
+          stockRepo,
+          reservationRepo,
+          uow,
+          clock,
+          currentTenant,
+        ),
+    },
+    {
+      provide: ConsumeReservationHandler,
+      inject: [
+        INVENTORY_TOKENS.WAREHOUSE_REPO,
+        INVENTORY_TOKENS.STOCK_REPO,
+        INVENTORY_TOKENS.RESERVATION_REPO,
+        INVENTORY_TOKENS.UNIT_OF_WORK,
+        INVENTORY_TOKENS.CLOCK,
+        INVENTORY_TOKENS.CURRENT_TENANT,
+      ],
+      useFactory: (
+        warehouseRepo: WarehouseRepositoryPort,
+        stockRepo: StockRepositoryPort,
+        reservationRepo: ReservationRepositoryPort,
+        uow: UnitOfWorkPort,
+        clock: ClockPort,
+        currentTenant: CurrentTenantPort,
+      ) =>
+        new ConsumeReservationHandler(
+          warehouseRepo,
+          stockRepo,
+          reservationRepo,
+          uow,
+          clock,
+          currentTenant,
+        ),
+    },
+    {
+      provide: InventoryFacade,
+      inject: [
+        GetStockBalanceHandler,
+        ReserveStockHandler,
+        ReleaseReservationHandler,
+        ConsumeReservationHandler,
+      ],
+      useFactory: (
+        getBalance: GetStockBalanceHandler,
+        reserve: ReserveStockHandler,
+        release: ReleaseReservationHandler,
+        consume: ConsumeReservationHandler,
+      ) => new InventoryFacade(getBalance, reserve, release, consume),
+    },
   ],
-  exports: [],
+  exports: [InventoryFacade],
 })
 export class InventoryModule {}

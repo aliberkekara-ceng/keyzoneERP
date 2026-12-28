@@ -25,6 +25,7 @@ import type {
 import { encodeCursor } from '../../application/queries/pagination-cursor.util.js';
 import { InMemoryWarehouseRepository } from '../../application/testing/in-memory-warehouse.repository.js';
 import { InMemoryStockRepository } from '../../application/testing/in-memory-stock.repository.js';
+import { InMemoryReservationRepository } from '../../application/testing/in-memory-reservation.repository.js';
 import { SyncUnitOfWork } from '../../application/testing/sync-unit-of-work.js';
 
 /**
@@ -231,6 +232,8 @@ describe('Inventory Presentation Controllers — Supertest HTTP Verification', (
       .useValue(warehouseRepo)
       .overrideProvider(INVENTORY_TOKENS.STOCK_REPO)
       .useValue(stockRepo)
+      .overrideProvider(INVENTORY_TOKENS.RESERVATION_REPO)
+      .useValue(new InMemoryReservationRepository())
       .overrideProvider(INVENTORY_TOKENS.READ_MODEL)
       .useValue(readModel)
       .overrideProvider(INVENTORY_TOKENS.UNIT_OF_WORK)

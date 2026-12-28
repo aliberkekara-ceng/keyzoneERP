@@ -125,6 +125,20 @@ export const ReverseMovementRequestSchema = z.object({
   occurredAt: IsoDateTimeStringSchema.optional(),
 });
 
+export const ReserveStockRequestSchema = z.object({
+  warehouseId: z.string().trim().min(1, 'warehouseId is required.'),
+  productId: z.string().trim().min(1, 'productId is required.'),
+  quantity: DecimalQuantityStringSchema,
+  unit: UnitCodeSchema,
+  reference: MovementReferenceSchema,
+  expiresAt: IsoDateTimeStringSchema.optional(),
+});
+
+export const ConsumeReservationRequestSchema = z.object({
+  occurredAt: IsoDateTimeStringSchema.optional(),
+  note: z.string().trim().max(1000).optional(),
+});
+
 // ============================================================================
 // QUERY PARAMETER SCHEMAS (Whitelist filtreleme + Cursor Pagination)
 // ============================================================================
@@ -270,6 +284,49 @@ export const CursorPaginatedMovementsResponseSchema = z.object({
   hasMore: z.boolean(),
 });
 
+export const ReservationStatusSchema = z.enum([
+  'ACTIVE',
+  'RELEASED',
+  'CONSUMED',
+]);
+
+export const ReservationResponseSchema = z.object({
+  reservationId: z.string(),
+  warehouseId: z.string(),
+  productId: z.string(),
+  quantity: DecimalQuantityStringSchema,
+  unit: z.string(),
+  status: ReservationStatusSchema,
+  expiresAt: IsoDateTimeStringSchema.nullable(),
+  reservedAfter: SignedDecimalStringSchema,
+  availableAfter: SignedDecimalStringSchema,
+  idempotentReplay: z.boolean(),
+});
+
+export const ReleaseReservationResponseSchema = z.object({
+  reservationId: z.string(),
+  warehouseId: z.string(),
+  productId: z.string(),
+  releasedQuantity: DecimalQuantityStringSchema,
+  unit: z.string(),
+  reservedAfter: SignedDecimalStringSchema,
+  availableAfter: SignedDecimalStringSchema,
+});
+
+export const ConsumeReservationResponseSchema = z.object({
+  reservationId: z.string(),
+  movementId: z.string(),
+  warehouseId: z.string(),
+  productId: z.string(),
+  quantity: DecimalQuantityStringSchema,
+  unit: z.string(),
+  onHandAfter: SignedDecimalStringSchema,
+  reservedAfter: SignedDecimalStringSchema,
+  availableAfter: SignedDecimalStringSchema,
+  occurredAt: IsoDateTimeStringSchema,
+  idempotentReplay: z.boolean(),
+});
+
 // ============================================================================
 // INFERRED DTO TYPES
 // ============================================================================
@@ -285,6 +342,10 @@ export type TransferStockRequestDto = z.infer<
 export type AdjustStockRequestDto = z.infer<typeof AdjustStockRequestSchema>;
 export type ReverseMovementRequestDto = z.infer<
   typeof ReverseMovementRequestSchema
+>;
+export type ReserveStockRequestDto = z.infer<typeof ReserveStockRequestSchema>;
+export type ConsumeReservationRequestDto = z.infer<
+  typeof ConsumeReservationRequestSchema
 >;
 
 export type ListStockBalancesQueryDto = z.infer<
@@ -319,4 +380,11 @@ export type CursorPaginatedBalancesResponseDto = z.infer<
 >;
 export type CursorPaginatedMovementsResponseDto = z.infer<
   typeof CursorPaginatedMovementsResponseSchema
+>;
+export type ReservationResponseDto = z.infer<typeof ReservationResponseSchema>;
+export type ReleaseReservationResponseDto = z.infer<
+  typeof ReleaseReservationResponseSchema
+>;
+export type ConsumeReservationResponseDto = z.infer<
+  typeof ConsumeReservationResponseSchema
 >;
