@@ -22,6 +22,8 @@ export * from './future-movement-date.error.js';
 export * from './same-warehouse-transfer.error.js';
 export * from './adjustment-reason-required.error.js';
 export * from './movement-not-found.error.js';
+export * from './reservation-not-found.error.js';
+
 
 
 

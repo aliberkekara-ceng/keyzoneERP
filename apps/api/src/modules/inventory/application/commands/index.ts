@@ -16,7 +16,12 @@ export * from './adjust-stock.handler.js';
 export * from './reverse-movement.command.js';
 export * from './reverse-movement.result.js';
 export * from './reverse-movement.handler.js';
+export * from './reserve-stock.command.js';
+export * from './reserve-stock.handler.js';
+export * from './release-reservation.handler.js';
+export * from './consume-reservation.handler.js';
 export * from './idempotent-movement-id.util.js';
+
 
 
 

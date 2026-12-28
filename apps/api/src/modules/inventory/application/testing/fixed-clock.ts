@@ -19,5 +19,9 @@ export class FixedClock implements ClockPort {
   public setTime(newTime: Date): void {
     this._currentTime = newTime;
   }
+
+  public advanceByMs(ms: number): void {
+    this._currentTime = new Date(this._currentTime.getTime() + ms);
+  }
 }
 

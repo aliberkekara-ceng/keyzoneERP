@@ -274,6 +274,7 @@ AI, ilgili adıma gelince bu soruyu kullanıcıya sorar, cevabı §11'e yazar.
 | 2026-11-12 | Her Aggregate Root için ayrı Repository Portu (`WarehouseRepositoryPort`, `StockRepositoryPort`, `ReservationRepositoryPort`) | Saf DDD kuralı (1 Aggregate Root = 1 Repository) ve Tek Sorumluluk İlkesi (SRP) | — |
 | 2026-11-17 | Q4: Geçmiş tarihli (`occurredAt`) stok hareketi opsiyonel; geçmiş tarih için `inventory.stock.backdate` izni zorunlu, ileri tarih yasak | Fiziksel stok/muhasebe tutarlılığını korumak ve geçmişe dönük kayıtları yetki denetimine tabi tutmak | — |
 | 2026-11-23 | Stok bakiyesi eşzamanlılık kontrolü için `version` tabanlı Optimistic Locking + Uygulama Katmanında Retry seçildi | ERP iş yükünde düşük çakışma oranı, mevcut `version` altyapısıyla uyum ve DB satır kilidi/deadlock'tan kaçınma | ADR-0010 |
+| 2026-12-28 | Q3: v1'de otomatik rezervasyon süre sonu job'ı yok; `expiresAt` saklanır ve `ConsumeReservation` anında süresi dolmuşsa reddedilir | Karmaşık arka plan zamanlayıcısını erteleyip (YAGNI) domain seviyesinde süre sonu tutarlılığını korumak | — |
 
 ---
 
@@ -296,7 +297,7 @@ AI, ilgili adıma gelince bu soruyu kullanıcıya sorar, cevabı §11'e yazar.
 | 12 | `AdjustStock` ve `ReverseMovement` | ✅ |
 | 13 | Query'ler: bakiye ve hareket geçmişi (read model, cursor pagination) | ✅ |
 | 14 | Presentation: controller, DTO, contracts, OpenAPI, izinler | ✅ |
-| 15 | Rezervasyon akışı + `InventoryFacade` | ⬜ |
+| 15 | Rezervasyon akışı + `InventoryFacade` | 🟨 |
 | 16 | Frontend ekranları (Next.js) | ⬜ |
 | 17 | Sertleştirme: tenant izolasyonu, mimari testler, gözlemlenebilirlik, dokümantasyon | ⬜ |
 

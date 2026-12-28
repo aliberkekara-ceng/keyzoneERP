@@ -18,6 +18,7 @@ import {
   OptimisticLockError,
   ProductNotFoundError,
   ReservationExpiredError,
+  ReservationNotFoundError,
   SameWarehouseTransferError,
   StockBalanceMismatchError,
   UnitMismatchError,
@@ -68,6 +69,15 @@ export function mapInventoryDomainErrorToProblem(
       status: HttpStatus.NOT_FOUND,
       code: 'MOVEMENT_NOT_FOUND',
       title: 'Stock Movement Not Found',
+      detail: error.message,
+    });
+  }
+
+  if (error instanceof ReservationNotFoundError) {
+    return new ProblemHttpException({
+      status: HttpStatus.NOT_FOUND,
+      code: 'RESERVATION_NOT_FOUND',
+      title: 'Reservation Not Found',
       detail: error.message,
     });
   }
